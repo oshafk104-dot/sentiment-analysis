@@ -1,54 +1,59 @@
 # Testing
 
-## Purpose
+## Scope and status
 
-This document records the tests present in the repository, the observed execution status, and a plan for testing the prediction and frontend integration that is still under development. Proposed cases below are plans; they are not completed tests or results.
+This document separates tests present in the repository, test results reported by the project team, and integration tests that remain planned. No tests were run locally for this documentation update.
 
-## Existing preprocessing tests
+## Preprocessing tests
 
-The test suite is `tests/test_preprocess.py`. It contains these seven pytest cases:
+`tests/test_preprocess.py` contains seven cases:
 
-| Test | Expected behavior | Execution result in this environment |
+| Test | Behavior checked | Result status |
 |---|---|---|
-| `test_empty_string` | Empty input returns an empty string. | Not run: pytest is not installed. |
-| `test_only_punctuation` | Punctuation-only text cleans to an empty string. | Not run: pytest is not installed. |
-| `test_html_removal` | HTML tags are removed and text is lowercased. | Not run: pytest is not installed. |
-| `test_emojis` | Emoji characters are removed while words remain. | Not run: pytest is not installed. |
-| `test_negation_preservation` | `isn't` is expanded to `is not`. | Not run: pytest is not installed. |
-| `test_url_removal` | A URL is removed while surrounding review text remains. | Not run: pytest is not installed. |
-| `test_non_string_input` | `clean_text(None)` raises `ValueError`. | Not run: pytest is not installed. |
+| `test_empty_string` | Empty input returns an empty string. | No result reported for the synced revision. |
+| `test_only_punctuation` | Punctuation-only input cleans to an empty string. | No result reported for the synced revision. |
+| `test_html_removal` | HTML tags are removed and text is lowercased. | No result reported for the synced revision. |
+| `test_emojis` | Emoji characters are removed while words remain. | No result reported for the synced revision. |
+| `test_negation_preservation` | `isn't` expands to `is not`. | No result reported for the synced revision. |
+| `test_url_removal` | A URL is removed while review text remains. | No result reported for the synced revision. |
+| `test_non_string_input` | `clean_text(None)` raises `ValueError`. | No result reported for the synced revision. |
 
-### Actual execution result
+The prior workspace attempt to run `python -m pytest -q` could not collect tests because pytest was unavailable (`No module named pytest`). That was not a test pass/fail result. No preprocessing outcome was supplied by Person 1 for the current synced revision.
 
-The command `python -m pytest -q` was attempted. It exited before collecting or executing tests with `No module named pytest`. Therefore no preprocessing test passed or failed in this environment; the test outcomes are unknown. `pytest` is included in the project requirements so the suite can be run after installing dependencies.
+## Prediction tests
 
-The separate model evaluation result recorded in `reports/evaluation_report.md` is 90.51% accuracy on 9,917 held-out examples. This is a model evaluation result, not a pytest result.
+`tests/test_prediction.py` covers 12 pytest cases. **Person 1 reported that all 12 prediction tests passed. This result is recorded as a team-reported result; the tests were not run locally for this documentation update.**
 
-## Existing validation and evaluation checks
+| Test case(s) | Count | Coverage | Reported result |
+|---|---:|---|---|
+| `test_positive_review` | 1 | Positive output, score above 0.60, and positive confidence equal to score. | Passed (Person 1 report). |
+| `test_negative_review` | 1 | Negative output, score below 0.40, and confidence equal to the negative probability. | Passed (Person 1 report). |
+| `test_neutral_threshold_handling` with scores 0.40, 0.50, and 0.60 | 3 | Inclusive neutral boundaries and center; score and threshold-derived confidence. | Passed (Person 1 report). |
+| `test_empty_or_cleaned_empty_input` | 3 | Empty, whitespace-only, and punctuation-only inputs raise `ValueError`. | Passed (Person 1 report). |
+| `test_non_string_input` | 3 | `None`, integer, and list inputs raise `ValueError`. | Passed (Person 1 report). |
+| `test_batch_prediction` | 1 | Batch output order, positive and negative predictions, and required output keys. | Passed (Person 1 report). |
+| **Total** | **12** | Positive, negative, neutral thresholds, validation, and batch prediction. | **12 passed (Person 1 report).** |
 
-The source also includes runtime checks that are not automated tests in the checked-in suite:
+The prediction tests load `src.predict`, which loads the saved model and vectorizer artifacts at import time. The tests use the repository's saved artifacts for the ordinary positive, negative, and batch cases; neutral boundary probabilities are supplied with test doubles.
 
-- Training rejects labels outside `positive` and `negative`.
-- Training rejects a training partition that becomes entirely empty after text cleaning.
-- Dataset summarization checks that the CSV exists and contains `review` and `sentiment` columns.
-- Evaluation checks that the saved model, vectorizer, and held-out CSV exist before loading them.
+## Prediction behavior covered
 
-No separate integration-test cases or execution results for these checks are recorded in the repository.
+- Positive when `score` (positive-class probability) is greater than 0.60.
+- Negative when `score` is less than 0.40.
+- Neutral when `score` is between 0.40 and 0.60, inclusive; the model itself has no trained neutral class.
+- Validation rejects non-string, blank, and text that becomes empty after cleaning.
+- Batch prediction returns one result per input in input order for valid lists of strings.
 
-## Planned prediction and frontend integration test plan
+## Pending frontend integration tests
 
-The Streamlit frontend and a user-facing prediction function are not present in this repository. The following cases are a plan for when those components are integrated; none has been executed.
+No frontend source is present in this repository, and Person 2 has not yet verified a frontend-to-prediction connection. These are planned checks only; they have not been implemented or run:
 
-| Area | Planned case | Expected result |
-|---|---|---|
-| Input validation | Submit a valid non-empty review string. | Accept the review and pass it to preprocessing. |
-| Input validation | Submit empty or whitespace-only input. | Show a clear validation message and do not call the model. |
-| Input validation | Submit a non-string value where the interface allows it. | Reject it safely; do not crash the UI. |
-| Prediction integration | Load the saved vectorizer and classifier artifacts. | Both artifacts load and are used together for prediction. |
-| Prediction integration | Submit text through the frontend prediction path. | Apply `clean_text`, transform with the saved TF-IDF vectorizer, and call the Logistic Regression classifier. |
-| Prediction integration | Submit text containing HTML, a URL, or a negated contraction. | Apply the same cleanup behavior used by training and evaluation. |
-| Prediction output | Predict a review. | Display the classifier's `positive` or `negative` output. The current model has no neutral output. |
-| Error handling | Required model or vectorizer artifact is absent or unreadable. | Show a useful error state rather than an unhandled UI failure. |
-| End-to-end smoke test | Run the integrated frontend with valid review text. | Receive and display one binary prediction using the persisted artifacts. |
+| Planned check | Expected behavior |
+|---|---|
+| Frontend calls `predict(text)` with a valid review. | The UI receives and presents `sentiment`, `score`, and `confidence`. |
+| Frontend calls `predict_batch(texts)` with multiple reviews. | Results correspond to each input in the original order. |
+| Frontend submits blank or invalid input. | A clear validation message is shown and the app remains responsive. |
+| Model or vectorizer artifact is missing or fails to load. | The app reports an actionable error instead of an unhandled crash. |
+| End-to-end frontend smoke test with positive, negative, and threshold-neutral examples. | Displayed sentiment matches the prediction API result. |
 
-After implementation, run these tests with the environment's configured test framework, record the command and actual pass/fail counts, and keep planned cases separate from executed results.
+After Person 2 verifies integration, implement and run these checks, then replace the pending status with the observed results and test command.
