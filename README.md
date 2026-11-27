@@ -1,85 +1,113 @@
 # Sentiment Analysis of Text
 
-An IMDb movie-review sentiment analysis project. The repository contains an offline training and evaluation pipeline that uses text preprocessing, TF-IDF features, and Logistic Regression to classify reviews as positive or negative.
+This project trains and evaluates an IMDb movie-review sentiment classifier. The saved Logistic Regression model learns two classes, `positive` and `negative`. A Python prediction API uses the positive-class probability to return positive, negative, or threshold-based neutral output.
 
 ## Features
 
-- Summarize the IMDb dataset and its label distribution.
-- Normalize sentiment labels, remove conflicting-label reviews, and deduplicate exact review text during training.
-- Clean text while preserving common negations.
-- Train a binary Logistic Regression model using TF-IDF unigrams and bigrams.
-- Save the fitted vectorizer and model for reuse.
-- Evaluate the saved model and write a classification report and confusion matrix.
-- Check preprocessing behavior with pytest tests.
+- Clean review text while preserving common negations.
+- Remove conflicting-label rows and exact duplicate reviews before training.
+- Train a TF-IDF and Logistic Regression model using a stratified train/test split.
+- Save the fitted vectorizer and model, then evaluate held-out reviews.
+- Predict single reviews or batches through `src.predict`.
+- Return `sentiment`, positive-class `score`, and `confidence` for each prediction.
 
-The model predicts only `positive` or `negative`. Neutral is not a trained class or implemented threshold result. A Streamlit frontend is being developed separately and is not included in this repository.
+Neutral is not a separately trained class. `src.predict` returns neutral when the positive-class score is between 0.40 and 0.60 inclusive; scores above 0.60 are positive and scores below 0.40 are negative.
 
-## Technology stack
+## Project structure
 
-- Python
-- pandas
-- scikit-learn
-- joblib
-- Matplotlib
-- pytest for the existing preprocessing tests
+```text
+data/                         # ignored by Git; provide raw CSV, training writes processed test data
+  raw/IMDB Dataset.csv        # required input for summary and training
+  processed/test.csv          # held-out data written by training
+docs/                         # low-level design and testing documentation
+models/                       # saved TF-IDF vectorizer and Logistic Regression model
+reports/                      # dataset and model evaluation reports
+src/
+  evaluate.py                 # held-out evaluation
+  predict.py                  # predict(text) and predict_batch(texts)
+  preprocess.py               # shared text cleanup
+  summarize_data.py           # dataset summary
+  train.py                    # training pipeline
+tests/
+  test_preprocess.py
+  test_prediction.py
+requirements.txt
+```
 
-## Installation
+## Technology
 
-Use Python 3 and create an isolated environment:
+Python, pandas, scikit-learn, joblib, Matplotlib, and pytest.
+
+## Setup
+
+From the repository root, create and activate a virtual environment, then install dependencies:
 
 ```bash
 python -m venv .venv
-```
-
-Activate it, then install dependencies:
-
-```bash
 python -m pip install -r requirements.txt
 ```
 
-Place the IMDb CSV at `data/raw/IMDB Dataset.csv`. The CSV must contain `review` and `sentiment` columns, with labels `positive` and `negative` (case and surrounding whitespace are normalized by training).
+Activate `.venv` using the command for your shell. Provide `data/raw/IMDB Dataset.csv` with `review` and `sentiment` columns labeled `positive` or `negative`. The dataset is not included in the repository.
 
-## How to run the model
+## Run the model
 
-Run commands from the repository root.
-
-Summarize the dataset:
+Summarize the input dataset:
 
 ```bash
 python -m src.summarize_data
 ```
 
-Train the model and write the fitted artifacts plus held-out test data:
+Train the model and create the saved artifacts and held-out CSV:
 
 ```bash
 python -m src.train
 ```
 
-Evaluate the saved model on the held-out data:
+Evaluate the saved model on the held-out CSV:
 
 ```bash
 python -m src.evaluate
 ```
 
-Training creates `models/tfidf_vectorizer.joblib`, `models/logistic_regression.joblib`, and `data/processed/test.csv`. Evaluation writes `reports/evaluation_report.md` and `reports/confusion_matrix.png`. The supplied evaluation report records 90.51% accuracy.
+Training writes `models/tfidf_vectorizer.joblib`, `models/logistic_regression.joblib`, and `data/processed/test.csv`. Evaluation writes `reports/evaluation_report.md` and `reports/confusion_matrix.png`. The checked-in evaluation report records 90.51% accuracy.
 
-Run the preprocessing unit tests with:
+## Prediction API
+
+The saved model and vectorizer must exist before importing `src.predict`; the module loads both artifacts at import time.
+
+```python
+from src.predict import predict, predict_batch
+
+single_result = predict("A moving film with excellent performances.")
+batch_results = predict_batch([
+    "A moving film with excellent performances.",
+    "A dull film with terrible performances.",
+])
+```
+
+Each result is a mapping with:
+
+- `sentiment`: `positive`, `negative`, or threshold-derived `neutral`.
+- `score`: the Logistic Regression probability for the positive class.
+- `confidence`: selected-class probability for positive/negative; a threshold-derived measure for neutral, not a neutral-class probability.
+
+Both functions raise `ValueError` for invalid input. `predict_batch` accepts a list of strings and preserves their order.
+
+## Tests
+
+Run the repository test suite with:
 
 ```bash
 python -m pytest -q
 ```
 
-## Streamlit application
+Person 1 reported **12 prediction tests passed**. This result is documented as a team report, not a test run performed for this documentation update. See [TESTING.md](docs/TESTING.md) for the test cases and pending frontend integration checks.
 
-The Streamlit application source is not present in this repository, so there is no application command that can currently be run here. Once the separately developed app file is added and its dependencies are declared, launch it from the repository root with:
+## Frontend
 
-```bash
-python -m streamlit run path/to/app.py
-```
+No frontend application is included in this repository. A frontend-to-prediction connection remains pending Person 2's verification, so this README does not include a Streamlit launch command or claim that the UI is integrated.
 
-Replace `path/to/app.py` with the actual app file path. Streamlit is not included in this repository's `requirements.txt` because no Streamlit source is present here.
-
-## GitHub repository
+## Repository
 
 [oshafk104-dot/sentiment-analysis](https://github.com/oshafk104-dot/sentiment-analysis)
 

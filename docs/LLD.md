@@ -4,7 +4,7 @@
 
 ### Project overview
 
-This project trains a binary sentiment classifier for IMDb movie reviews. The implemented pipeline loads labeled review data, removes conflicting-label and duplicate reviews, cleans text, builds TF-IDF features, trains Logistic Regression, saves the trained artifacts, and evaluates them on a held-out test set. A Streamlit frontend is being developed separately and is not included in the inspected repository.
+This project trains and evaluates a binary sentiment classifier for IMDb movie reviews, then exposes prediction helpers in `src/predict.py`. The classifier is trained on positive and negative examples. The prediction API derives a neutral label from the positive-class probability using configured thresholds; neutral is not a separately trained class. No frontend implementation is included in this repository.
 
 ### Problem statement
 
@@ -19,7 +19,7 @@ Movie reviews are free-form text, so their sentiment cannot be read directly by 
 
 ### Scope
 
-The repository covers dataset summarization, model training, text preprocessing, and offline model evaluation. The checked-in test suite covers text preprocessing. There is no implemented user-facing prediction service, Streamlit application, or neutral classification threshold in the inspected source. The classifier's trained labels are `negative` and `positive` only.
+The repository includes dataset summarization, model training, text preprocessing, offline evaluation, and Python prediction helpers. The classifier's trained labels remain `negative` and `positive`; `src/predict.py` maps its positive probability to positive, negative, or threshold-derived neutral output. A Streamlit or other user interface is not present. Any frontend connection remains pending Person 2's verification.
 
 ## 2. System Requirements
 
@@ -45,7 +45,7 @@ The repository does not include a dependency lockfile or declare supported packa
 | `joblib` | Save and load the vectorizer and classifier artifacts. |
 | `matplotlib` | Render the confusion matrix image. |
 | Python standard library (`pathlib`, `re`, `html`) | File paths, text regular expressions, and HTML entity decoding. |
-| `pytest` | Test framework imported by the preprocessing tests. |
+| `pytest` | Test framework imported by preprocessing and prediction tests. |
 
 Streamlit is not present in the inspected source or dependency declarations; the separately developed frontend's dependency setup is outside this repository snapshot.
 
@@ -53,7 +53,7 @@ Streamlit is not present in the inspected source or dependency declarations; the
 
 ### Overall architecture
 
-The implemented system is an offline training and evaluation pipeline. Training saves two reusable artifacts and a held-out CSV. Evaluation loads those artifacts and the held-out data, applies the same text cleaning and vectorization approach, then writes metrics and a confusion matrix. A separate frontend may consume the saved artifacts in future integration, but its behavior and interface are not defined by this repository.
+The implemented system has three paths: offline model training, offline evaluation, and Python inference through `src/predict.py`. Training saves the vectorizer and classifier and a held-out CSV. Evaluation loads those artifacts and writes metrics and a confusion matrix. The inference module loads the saved artifacts at import time and provides single-text and batch prediction functions. There is no frontend source in the repository; integration with an external frontend is pending Person 2's verification.
 
 ### Architecture diagram
 
@@ -78,8 +78,19 @@ flowchart LR
         CLEAN --> PRED[Predict binary sentiment]
         PRED --> REPORT[Write metrics and confusion matrix]
     end
+    subgraph Inference[Implemented Python prediction API]
+        ART --> LOADAPI[Load artifacts when src.predict is imported]
+        CALLER[Python caller] --> API[predict or predict_batch]
+        API --> VALID[Validate non-empty text]
+        VALID --> CLEANAPI[clean_text]
+        CLEANAPI --> TRANSFORM[Saved vectorizer transform]
+        LOADAPI --> TRANSFORM
+        TRANSFORM --> PROBA[Logistic Regression predict_proba]
+        PROBA --> THRESHOLD[Apply 0.40 and 0.60 thresholds]
+        THRESHOLD --> RESULT[Return sentiment, score, confidence]
+    end
     CSV -. summarized by .-> SUMMARY[Dataset summary utility]
-    APP[Separate Streamlit frontend: not in this repository] -. proposed artifact integration .-> ART
+    APP[Frontend: not in repository] -. pending Person 2 verification .-> API
 ```
 
 ### Data flow
@@ -109,7 +120,7 @@ The dataset summary reports an average review length of 231.16 words, with a min
 
 ### Dataset preprocessing
 
-Negation contractions are expanded before punctuation removal.
+Training strips whitespace from sentiment labels and lowercases them, rejects labels other than `positive` and `negative`, removes all rows for exact review text associated with conflicting labels, then drops exact duplicate reviews while keeping the first remaining row. It performs a stratified 80/20 split with random state 42 before cleaning text. `clean_text` decodes HTML entities, lowercases, removes URLs and HTML tags, expands a defined set of common contractions (preserving negations), replaces non-letter characters with spaces, and collapses whitespace. Non-string input raises `ValueError`; blank input cleans to an empty string. The vectorizer is fitted on cleaned training text only.
 
 ## 5. Module Design
 
@@ -131,11 +142,11 @@ There is no separate feature-extraction file. `src/train.py` configures `TfidfVe
 
 ### Prediction module
 
-There is no standalone prediction module or public prediction function in the inspected source. The implemented prediction path is inside `src/evaluate.py`: it loads the model and vectorizer, cleans review text, transforms it, and calls `model.predict`. The model returns one of its two trained labels, `negative` or `positive`.
+`src/predict.py` exposes `predict(text)` and `predict_batch(texts)`. On module import, it loads `models/logistic_regression.joblib` and `models/tfidf_vectorizer.joblib` from paths relative to the repository. `predict` requires a non-empty string, applies `clean_text`, raises `ValueError` if validation fails or cleaning leaves no text, transforms the cleaned review with the saved vectorizer, and reads positive and negative probabilities from `predict_proba`. It returns a mapping with `sentiment`, `score`, and `confidence`. `score` is the positive-class probability. `predict_batch` accepts a list of strings, calls the same single-text logic for each item, and preserves input order; a non-list argument raises `ValueError`.
 
 ### Frontend module
 
-The Streamlit frontend is being developed separately and is absent from this repository snapshot. The checked-in code does not define frontend screens, input validation behavior for a UI, or an application-to-model interface. The saved model and vectorizer are the available artifacts that a future frontend integration could load.
+No frontend code is present in the repository. The proposed integration is for a Python frontend to import `predict` or `predict_batch` from `src.predict` and display the returned fields. Because this call path has not been verified by Person 2, frontend integration remains pending and must not be treated as a completed project feature. The prediction module loads model artifacts when imported, so those files must be available first.
 
 ## 6. Algorithm Design
 
@@ -149,11 +160,21 @@ The classifier is scikit-learn's `LogisticRegression` with `max_iter=1000` and r
 
 ### Sentiment prediction
 
-For evaluation, a review is cleaned, transformed with the saved vectorizer, then passed to the saved classifier's `predict` method. The output is one of the trained binary labels. There is no separate runtime prediction API in the repository.
+For API inference, `predict(text)` validates that the input is a non-empty string, cleans it, rejects text that becomes empty, transforms it with the saved TF-IDF vectorizer, and obtains class probabilities from Logistic Regression. The `score` field is the probability for the `positive` class. The trained classifier itself only distinguishes positive and negative; the API applies the following policy to its positive probability:
+
+| Positive probability (`score`) | API `sentiment` |
+|---|---|
+| Greater than 0.60 | `positive` |
+| From 0.40 through 0.60, inclusive | `neutral` |
+| Less than 0.40 | `negative` |
+
+The returned `confidence` is the probability of the selected class for positive and negative predictions. For neutral predictions, it is threshold-derived as `1 - 2 * abs(score - 0.5)`. It is not the probability of a neutral model class, because no such class was trained. At scores 0.40 and 0.60 the API returns neutral, as it does throughout the inclusive interval.
+
+`predict_batch(texts)` applies this same behavior to each list entry in order and returns a list of prediction mappings. If an entry is invalid, the corresponding `predict` call raises `ValueError` and the batch call stops with that exception.
 
 ### Neutral threshold mechanism
 
-No neutral threshold mechanism is implemented in the inspected source. Training uses only positive and negative labels, and evaluation uses `predict`, not a probability-based threshold rule. Therefore neutral is not a trained class and the current implementation does not emit a neutral result. A neutral policy would require a separately specified probability method and threshold, neither of which is established by the current code or reports.
+Neutral is not a trained class. The API uses the saved binary model's positive probability to produce neutral when the score is between 0.40 and 0.60 inclusive. Scores greater than 0.60 map to positive; scores below 0.40 map to negative. The `confidence` value for a neutral result is a derived distance-based measure, not a neutral-class probability.
 
 ## 7. Sequence Diagrams
 
@@ -197,42 +218,50 @@ sequenceDiagram
     end
 ```
 
-### Prediction sequence: proposed frontend integration
+### Prediction sequence and frontend boundary
 
-The repository does not contain the Streamlit application or an inference module. This diagram is the requested integration design, not a description of an implemented user flow. It shows the expected path from frontend input to the existing binary classifier; validation and a callable prediction interface must be implemented when the separate frontend is integrated.
+The Python prediction API is implemented. The frontend caller and its connection to the API are still pending verification by Person 2; the diagram's first call is therefore a proposed boundary, not a verified UI integration.
 
 ```mermaid
 sequenceDiagram
     actor User
-    participant UI as Streamlit frontend (planned)
-    participant Validate as Input validation (planned)
-    participant Clean as src/preprocess.py clean_text
+    participant UI as Frontend caller (pending verification)
+    participant API as src/predict.py
+    participant Clean as clean_text
     participant Vectorizer as Saved TF-IDF vectorizer
     participant Model as Saved Logistic Regression
 
-    Note over UI,Model: Proposed flow only; frontend and prediction service are not implemented in this repository.
-    User->>UI: Submit review text
-    UI->>Validate: Check input is a non-empty string
+    Note over User,UI: Frontend implementation and connection are pending Person 2 verification.
+    User->>UI: Enter review text
+    UI->>API: Proposed call: predict(text)
+    API->>API: Validate non-empty string
     alt Invalid or blank input
-        Validate-->>UI: Return validation message
-        UI-->>User: Ask for a valid review
-    else Valid review
-        Validate-->>UI: Accept review
-        UI->>Clean: Apply shared text cleanup
-        Clean-->>UI: Cleaned review string
-        UI->>Vectorizer: Transform with saved training vocabulary and IDF
-        Vectorizer-->>UI: Sparse TF-IDF feature vector
-        UI->>Model: Predict using saved classifier
-        Model-->>UI: Positive or negative class
-        UI-->>User: Display binary sentiment result
+        API-->>UI: Raise ValueError
+        UI-->>User: Show input error (frontend behavior pending)
+    else Valid input
+        API->>Clean: Apply clean_text
+        Clean-->>API: Cleaned review
+        alt Text empty after cleaning
+            API-->>UI: Raise ValueError
+        else Cleaned text available
+            API->>Vectorizer: Transform review
+            Vectorizer-->>API: TF-IDF feature vector
+            API->>Model: predict_proba(features)
+            Model-->>API: Positive and negative probabilities
+            API->>API: Apply positive-score thresholds
+            API-->>UI: {sentiment, score, confidence}
+            UI-->>User: Display result (UI behavior pending verification)
+        end
     end
 ```
+
+For batch use, `predict_batch(texts)` applies the same validation and inference path to each item in list order and returns one mapping per item.
 
 ## 8. Testing
 
 ### Unit testing
 
-`tests/test_preprocess.py` contains seven pytest cases covering empty input, punctuation-only input, HTML tag removal, emoji removal, negation preservation, URL removal, and rejection of non-string input. The suite was not executed because pytest is not installed in the current environment; no case-level result is available. See [TESTING.md](TESTING.md) for the command result and planned integration tests.
+`tests/test_preprocess.py` contains seven pytest cases covering empty input, punctuation-only input, HTML tag removal, emoji removal, negation preservation, URL removal, and rejection of non-string input. The prediction suite and reported result are documented in [TESTING.md](TESTING.md); its 12 passing cases were reported by Person 1 and were not run on this laptop.
 
 ### Integration testing
 
@@ -244,11 +273,13 @@ The checked-in unit test checks that `clean_text(None)` raises `ValueError`. Tra
 
 ### Actual test results
 
-The actual reported model evaluation is **90.51% accuracy** on the held-out test split, as recorded in `reports/evaluation_report.md` (9,917 test reviews; 4,940 negative and 4,977 positive). The report gives macro precision 0.9055, macro recall 0.9051, and macro F1-score 0.9051. Its confusion matrix, ordered as actual/predicted negative then positive, is `[[4397, 543], [398, 4579]]`. These are model evaluation results, not pytest results. The pytest attempt could not collect tests because pytest is unavailable in the current environment.
+The model evaluation is **90.51% accuracy** on the held-out test split, as recorded in `reports/evaluation_report.md` (9,917 test reviews; 4,940 negative and 4,977 positive). The report gives macro precision 0.9055, macro recall 0.9051, and macro F1-score 0.9051. Its confusion matrix, ordered as actual/predicted negative then positive, is `[[4397, 543], [398, 4579]]`. Person 1 reported that all 12 prediction test cases passed; this result was not independently run on this laptop. Preprocessing test execution has not been confirmed for this update.
 
 ## 9. Error Handling
 
 - `clean_text` raises `ValueError` for values that are not strings and returns an empty string for blank strings.
+- `predict` raises `ValueError` for non-string, blank, or cleaned-empty input. It raises `RuntimeError` if the loaded model does not expose both expected labels. Artifact loading errors surface when `src.predict` is imported.
+- `predict_batch` raises `ValueError` when its argument is not a list; invalid entries raise through the per-item `predict` call.
 - Training raises `ValueError` if labels fall outside `positive` and `negative`, or if all cleaned training reviews are empty.
 - Dataset summarization raises `FileNotFoundError` if the input CSV is missing and `ValueError` if required columns are absent.
 - Evaluation raises `FileNotFoundError` when any saved model artifact or held-out test CSV is missing. Test review values are filled with empty strings and cast to strings before cleaning.
@@ -256,21 +287,19 @@ The actual reported model evaluation is **90.51% accuracy** on the held-out test
 
 ## 10. Limitations
 
-- The classifier supports only positive and negative output labels; neutral sentiment is not modeled or emitted.
-- The neutral threshold behavior requested as a design topic is not implemented in the available code.
-- No end-user prediction service or Streamlit frontend is present in the repository snapshot.
+- The classifier is trained only on positive and negative classes. Neutral output is derived from a probability threshold, not learned from neutral examples.
+- Frontend integration is pending Person 2's verification; no frontend source is present in this repository.
 - The dataset is IMDb movie reviews, so performance on other topics, languages, or writing styles is not established by the supplied evaluation.
 - TF-IDF with Logistic Regression relies on learned word and phrase patterns and may miss sarcasm, context, and complex mixed opinions; the evaluation report includes possible explanations for some errors, not verified causal analysis.
 - The source repository does not declare pinned dependency versions or measured hardware requirements.
 
 ## 11. Future Enhancements
 
-- Complete and document the separate Streamlit frontend, including its integration contract with the saved artifacts.
-- If a neutral output is required, define and validate a probability-based threshold policy explicitly; keep the model's trained labels binary unless training data and design are deliberately changed.
-- Add recorded automated integration tests for artifact loading, the complete prediction path, and report generation.
+- Verify the frontend-to-`src.predict` connection with Person 2 and add the frontend source/dependencies when that integration is ready.
+- Add automated integration tests for the frontend call path, artifact loading failures, and report generation.
 - Record dependency versions and supported runtime requirements for reproducible setup.
 - Evaluate on additional review sources and analyze errors across sarcasm, mixed sentiment, and review length.
 
 ## 12. Conclusion
 
-The repository implements a reproducible offline pipeline that cleans IMDb reviews, extracts training-only TF-IDF features, fits a binary Logistic Regression classifier, and evaluates the saved model on held-out data. The supplied evaluation report records 90.51% accuracy. This LLD describes the code and results that are present, while identifying the separately developed frontend and any neutral threshold policy as work not implemented in the inspected repository.
+The repository implements a reproducible IMDb review training and evaluation pipeline and a Python prediction API. The classifier learns positive and negative labels; the API adds a neutral result using the documented positive-probability thresholds and returns sentiment, score, and confidence. The supplied evaluation report records 90.51% accuracy. Frontend integration remains pending Person 2's verification.
