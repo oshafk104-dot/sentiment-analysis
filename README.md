@@ -101,11 +101,19 @@ Run the repository test suite with:
 python -m pytest -q
 ```
 
-Person 1 reported **12 prediction tests passed**. This result is documented as a team report, not a test run performed for this documentation update. See [TESTING.md](docs/TESTING.md) for the test cases and pending frontend integration checks.
+Person 1 reported **12 prediction tests passed**. Person 2 later reported **33 tests passed**, successful Python compilation, positive/negative/neutral real-model predictions through Streamlit, and an HTTP 200 response. These are separate reports; it is unknown whether the 33-test result includes Person 1's 12. Neither result was produced by a test run for this documentation update. See [TESTING.md](docs/TESTING.md) for details and the unavailable test breakdown.
 
-## Frontend
+## Streamlit application
 
-No frontend application is included in this repository. A frontend-to-prediction connection remains pending Person 2's verification, so this README does not include a Streamlit launch command or claim that the UI is integrated.
+Person 2 reports that the Streamlit app is integrated with the real `src.predict.predict()` API and has been verified end to end. The reported workflow sends review text to `predict(text)` and presents its `sentiment`, `score`, and `confidence` fields. Neutral is threshold-derived from the positive-class score; it is not a separately trained class.
+
+Run the app with the reported command:
+
+```bash
+streamlit run app/app.py
+```
+
+**Checkout note:** `app/app.py` and a Streamlit dependency declaration are absent from the `origin/main` checkout used for this documentation update. The command cannot be run from this checkout until the app source and its dependencies are added. If Streamlit is not installed, install it separately with `python -m pip install streamlit`.
 
 ## Repository
 
