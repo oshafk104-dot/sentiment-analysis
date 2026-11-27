@@ -123,3 +123,24 @@ streamlit run app/app.py
 
 - [Low-Level Design](docs/LLD.md)
 - [Testing](docs/TESTING.md)
+
+## React + FastAPI application
+
+The React client is in `frontend/`; the FastAPI service calls the existing prediction adapter and saved model. Keep the model artifacts in `models/` present before starting the backend.
+
+Install the Python dependencies from the repository root, then start the API:
+
+```bash
+python -m pip install -r requirements.txt
+python -m uvicorn api.main:app --reload
+```
+
+In a second terminal, install the frontend dependencies and start Vite:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite (normally `http://127.0.0.1:5173`). Vite forwards `/api` requests to `http://127.0.0.1:8000`. To use another API host, set `SENTIMENTAI_API_URL` before starting Vite. The frontend stores successful review history in the current browser's local storage.
