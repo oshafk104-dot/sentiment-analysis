@@ -4,7 +4,7 @@
 
 ### Project overview
 
-This project trains and evaluates a binary sentiment classifier for IMDb movie reviews, then exposes prediction helpers in `src/predict.py`. The classifier is trained on positive and negative examples. The prediction API derives a neutral label from the positive-class probability using configured thresholds; neutral is not a separately trained class. No frontend implementation is included in this repository.
+This project trains and evaluates a binary sentiment classifier for IMDb movie reviews, then exposes prediction helpers in `src/predict.py`. The classifier is trained on positive and negative examples. The prediction API derives a neutral label from the positive-class probability using configured thresholds; neutral is not a separately trained class. Person 2 reports that a Streamlit frontend was integrated with the real prediction API and verified end to end. The app source is not present in the `origin/main` checkout used for this documentation update, so its code could not be inspected here.
 
 ### Problem statement
 
@@ -19,7 +19,7 @@ Movie reviews are free-form text, so their sentiment cannot be read directly by 
 
 ### Scope
 
-The repository includes dataset summarization, model training, text preprocessing, offline evaluation, and Python prediction helpers. The classifier's trained labels remain `negative` and `positive`; `src/predict.py` maps its positive probability to positive, negative, or threshold-derived neutral output. A Streamlit or other user interface is not present. Any frontend connection remains pending Person 2's verification.
+The repository includes dataset summarization, model training, text preprocessing, offline evaluation, and Python prediction helpers. The classifier's trained labels remain `negative` and `positive`; `src/predict.py` maps its positive probability to positive, negative, or threshold-derived neutral output. Person 2 reports that the Streamlit frontend calls the real `src.predict.predict()` API and verified positive, negative, and neutral predictions end to end. The app implementation is not present in this synced checkout, so the reported UI integration cannot be reviewed from source here.
 
 ## 2. System Requirements
 
@@ -47,13 +47,13 @@ The repository does not include a dependency lockfile or declare supported packa
 | Python standard library (`pathlib`, `re`, `html`) | File paths, text regular expressions, and HTML entity decoding. |
 | `pytest` | Test framework imported by preprocessing and prediction tests. |
 
-Streamlit is not present in the inspected source or dependency declarations; the separately developed frontend's dependency setup is outside this repository snapshot.
+`requirements.txt` does not include Streamlit. Person 2 reports using Streamlit for the integrated frontend, but the app source and its dependency declarations are not present in this synced checkout.
 
 ## 3. System Architecture
 
 ### Overall architecture
 
-The implemented system has three paths: offline model training, offline evaluation, and Python inference through `src/predict.py`. Training saves the vectorizer and classifier and a held-out CSV. Evaluation loads those artifacts and writes metrics and a confusion matrix. The inference module loads the saved artifacts at import time and provides single-text and batch prediction functions. There is no frontend source in the repository; integration with an external frontend is pending Person 2's verification.
+The implemented system has offline model training, offline evaluation, and Python inference through `src/predict.py`. Training saves the vectorizer and classifier and a held-out CSV. Evaluation loads those artifacts and writes metrics and a confusion matrix. The inference module loads the saved artifacts at import time and provides single-text and batch prediction functions. Person 2 reports a Streamlit app calling the real `predict(text)` API and verifying all three returned sentiments. The app source is missing from the synced checkout, so only the reported workflow can be documented here.
 
 ### Architecture diagram
 
@@ -90,8 +90,10 @@ flowchart LR
         THRESHOLD --> RESULT[Return sentiment, score, confidence]
     end
     CSV -. summarized by .-> SUMMARY[Dataset summary utility]
-    APP[Frontend: not in repository] -. pending Person 2 verification .-> API
+    APP[Streamlit frontend: verified by Person 2 report] --> API
 ```
+
+The Streamlit-to-API connection and end-to-end positive, negative, and neutral outputs are reported by Person 2. `app/app.py` was not present in the `origin/main` checkout inspected for this update, so the UI implementation itself is not represented by checked-in source in this revision.
 
 ### Data flow
 
@@ -146,7 +148,7 @@ There is no separate feature-extraction file. `src/train.py` configures `TfidfVe
 
 ### Frontend module
 
-No frontend code is present in the repository. The proposed integration is for a Python frontend to import `predict` or `predict_batch` from `src.predict` and display the returned fields. Because this call path has not been verified by Person 2, frontend integration remains pending and must not be treated as a completed project feature. The prediction module loads model artifacts when imported, so those files must be available first.
+Person 2 reports that the Streamlit app integrates with the real `src.predict.predict()` function, verifies positive, negative, and neutral predictions end to end, and received HTTP 200 from Streamlit. The intended workflow is: the UI collects review text, calls `predict(text)`, receives `sentiment`, `score`, and `confidence`, and presents the result. Person 2 also reports preserving the mock implementation separately. These UI and runtime results are team-reported; `app/app.py` is absent from the synced `main` checkout, so the frontend code and its precise UI behavior cannot be inspected in this repository revision. The prediction module loads model artifacts when imported, so those files must be available first.
 
 ## 6. Algorithm Design
 
@@ -218,26 +220,26 @@ sequenceDiagram
     end
 ```
 
-### Prediction sequence and frontend boundary
+### Prediction and Streamlit workflow
 
-The Python prediction API is implemented. The frontend caller and its connection to the API are still pending verification by Person 2; the diagram's first call is therefore a proposed boundary, not a verified UI integration.
+The API flow is implemented in `src/predict.py`. The Streamlit integration and real-model end-to-end predictions are reported as verified by Person 2. The frontend source is absent from this synced checkout, so the diagram records the reported workflow without claiming that the UI source was inspected here.
 
 ```mermaid
 sequenceDiagram
     actor User
-    participant UI as Frontend caller (pending verification)
+    participant UI as Streamlit frontend (Person 2 reported)
     participant API as src/predict.py
     participant Clean as clean_text
     participant Vectorizer as Saved TF-IDF vectorizer
     participant Model as Saved Logistic Regression
 
-    Note over User,UI: Frontend implementation and connection are pending Person 2 verification.
+    Note over User,UI: Person 2 reports real-model integration and HTTP 200; app source is absent from this synced checkout.
     User->>UI: Enter review text
     UI->>API: Proposed call: predict(text)
     API->>API: Validate non-empty string
     alt Invalid or blank input
         API-->>UI: Raise ValueError
-        UI-->>User: Show input error (frontend behavior pending)
+        API-->>UI: Raise ValueError; UI handling not inspected
     else Valid input
         API->>Clean: Apply clean_text
         Clean-->>API: Cleaned review
@@ -250,7 +252,7 @@ sequenceDiagram
             Model-->>API: Positive and negative probabilities
             API->>API: Apply positive-score thresholds
             API-->>UI: {sentiment, score, confidence}
-            UI-->>User: Display result (UI behavior pending verification)
+            UI-->>User: Display sentiment, score, and confidence
         end
     end
 ```
@@ -265,7 +267,7 @@ For batch use, `predict_batch(texts)` applies the same validation and inference 
 
 ### Integration testing
 
-`src/evaluate.py` implements the offline integration path from saved model and vectorizer through held-out CSV loading, preprocessing, feature transformation, prediction, metric generation, and report/image output. No separate integration-test cases or execution results are recorded in the repository.
+`src/evaluate.py` implements the offline evaluation path from saved model and vectorizer through held-out CSV loading, preprocessing, feature transformation, prediction, metric generation, and report/image output. Person 2 reports successful real-model Streamlit integration, positive/negative/neutral end-to-end predictions, and an HTTP 200 response. The report gives 33 passing tests and successful Python compilation; the test breakdown is unavailable. These are Person 2's reported results and were not run locally for this documentation update. The frontend source is not in the synced checkout.
 
 ### Input validation testing
 
@@ -273,7 +275,9 @@ The checked-in unit test checks that `clean_text(None)` raises `ValueError`. Tra
 
 ### Actual test results
 
-The model evaluation is **90.51% accuracy** on the held-out test split, as recorded in `reports/evaluation_report.md` (9,917 test reviews; 4,940 negative and 4,977 positive). The report gives macro precision 0.9055, macro recall 0.9051, and macro F1-score 0.9051. Its confusion matrix, ordered as actual/predicted negative then positive, is `[[4397, 543], [398, 4579]]`. Person 1 reported that all 12 prediction test cases passed; this result was not independently run on this laptop. Preprocessing test execution has not been confirmed for this update.
+The model evaluation is **90.51% accuracy** on the held-out test split, as recorded in `reports/evaluation_report.md` (9,917 test reviews; 4,940 negative and 4,977 positive). The report gives macro precision 0.9055, macro recall 0.9051, and macro F1-score 0.9051. Its confusion matrix, ordered as actual/predicted negative then positive, is `[[4397, 543], [398, 4579]]`.
+
+Person 1 previously reported 12 prediction tests passed. Person 2 later reported 33 tests passed, successful Python compilation, real-model positive, negative, and neutral predictions through Streamlit, and an HTTP 200 response. The exact breakdown of Person 2's 33 tests and whether they include Person 1's 12 is unavailable, so these results are listed separately and not combined. These results were not run locally for this documentation update. The preprocessing suite has no result reported for this synced revision.
 
 ## 9. Error Handling
 
@@ -288,18 +292,18 @@ The model evaluation is **90.51% accuracy** on the held-out test split, as recor
 ## 10. Limitations
 
 - The classifier is trained only on positive and negative classes. Neutral output is derived from a probability threshold, not learned from neutral examples.
-- Frontend integration is pending Person 2's verification; no frontend source is present in this repository.
+- Person 2 reports the frontend integration as verified, but `app/app.py` and Streamlit dependency declarations are absent from the synced `main` checkout, limiting source review and reproducibility from this revision.
 - The dataset is IMDb movie reviews, so performance on other topics, languages, or writing styles is not established by the supplied evaluation.
 - TF-IDF with Logistic Regression relies on learned word and phrase patterns and may miss sarcasm, context, and complex mixed opinions; the evaluation report includes possible explanations for some errors, not verified causal analysis.
 - The source repository does not declare pinned dependency versions or measured hardware requirements.
 
 ## 11. Future Enhancements
 
-- Verify the frontend-to-`src.predict` connection with Person 2 and add the frontend source/dependencies when that integration is ready.
+- Add the Person 2-verified Streamlit app source and its dependency declaration to `main` so the reported integration can be reproduced from this repository.
 - Add automated integration tests for the frontend call path, artifact loading failures, and report generation.
 - Record dependency versions and supported runtime requirements for reproducible setup.
 - Evaluate on additional review sources and analyze errors across sarcasm, mixed sentiment, and review length.
 
 ## 12. Conclusion
 
-The repository implements a reproducible IMDb review training and evaluation pipeline and a Python prediction API. The classifier learns positive and negative labels; the API adds a neutral result using the documented positive-probability thresholds and returns sentiment, score, and confidence. The supplied evaluation report records 90.51% accuracy. Frontend integration remains pending Person 2's verification.
+The repository implements a reproducible IMDb review training and evaluation pipeline and a Python prediction API. The classifier learns positive and negative labels; the API adds a neutral result using the documented positive-probability thresholds and returns sentiment, score, and confidence. The supplied evaluation report records 90.51% accuracy. Person 2 reports successful real-model Streamlit integration and end-to-end verification, but the app source is absent from this synced checkout.

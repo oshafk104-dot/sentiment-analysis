@@ -44,16 +44,16 @@ The prediction tests load `src.predict`, which loads the saved model and vectori
 - Validation rejects non-string, blank, and text that becomes empty after cleaning.
 - Batch prediction returns one result per input in input order for valid lists of strings.
 
-## Pending frontend integration tests
+## Person 2 reported Streamlit integration verification
 
-No frontend source is present in this repository, and Person 2 has not yet verified a frontend-to-prediction connection. These are planned checks only; they have not been implemented or run:
+Person 2 reports that the Streamlit app was integrated with the real `src.predict.predict()` API and verified end to end. Person 2 reported these results:
 
-| Planned check | Expected behavior |
-|---|---|
-| Frontend calls `predict(text)` with a valid review. | The UI receives and presents `sentiment`, `score`, and `confidence`. |
-| Frontend calls `predict_batch(texts)` with multiple reviews. | Results correspond to each input in the original order. |
-| Frontend submits blank or invalid input. | A clear validation message is shown and the app remains responsive. |
-| Model or vectorizer artifact is missing or fails to load. | The app reports an actionable error instead of an unhandled crash. |
-| End-to-end frontend smoke test with positive, negative, and threshold-neutral examples. | Displayed sentiment matches the prediction API result. |
+- 33 tests passed.
+- Python compilation passed.
+- Real positive, negative, and neutral predictions were verified end to end.
+- Streamlit returned HTTP 200.
+- The mock implementation was preserved separately.
 
-After Person 2 verifies integration, implement and run these checks, then replace the pending status with the observed results and test command.
+The exact breakdown of the 33 tests and the command used were not provided. Person 1 had earlier reported 12 prediction tests passed. It is unknown whether Person 2's 33-test result includes those 12 or came from a separate run; the reports are kept separate and are not added together. No tests were run locally for this documentation update.
+
+The reported integration covers the real prediction API and the three output sentiments. The current synced `origin/main` checkout does not contain `app/app.py` or a Streamlit dependency declaration, so the frontend code, its remaining test coverage, and a reproducible local run could not be inspected here. Frontend validation and error-state behavior are therefore not described as tested.
