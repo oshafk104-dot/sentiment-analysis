@@ -21,6 +21,24 @@ class PredictionError(Exception):
     """Raised when input or the model prediction cannot be used."""
 
 
+def get_supported_sentiments() -> tuple[str, ...]:
+    """Return the labels the app can display for model predictions."""
+    return tuple(_SENTIMENT_LABELS.values())
+
+
+def get_trained_sentiments() -> tuple[str, ...]:
+    """Read the trained class labels from the saved prediction model."""
+    try:
+        from src.predict import _MODEL
+    except (ImportError, OSError, RuntimeError) as exc:
+        raise PredictionError("The trained model classes could not be loaded.") from exc
+
+    classes = getattr(_MODEL, "classes_", None)
+    if classes is None:
+        raise PredictionError("The trained model does not expose its class labels.")
+    return tuple(str(label).title() for label in classes)
+
+
 def _normalize_result(result: object) -> PredictionResult:
     if not isinstance(result, dict):
         raise PredictionError("The prediction API returned an unexpected result.")
@@ -66,3 +84,30 @@ def predict_review(review: str) -> PredictionResult:
         ) from exc
 
     return _normalize_result(result)
+
+
+def predict_batch_reviews(reviews: list[str]) -> list[PredictionResult]:
+    """Validate and classify a batch using the real prediction API."""
+    if not isinstance(reviews, list) or not reviews:
+        raise PredictionError("Provide at least one review for batch analysis.")
+
+    for index, review in enumerate(reviews, start=1):
+        is_valid, message = validate_review(review)
+        if not is_valid:
+            raise PredictionError(f"Review {index}: {message}")
+
+    try:
+        from src.predict import predict_batch
+
+        results = predict_batch(reviews)
+    except ValueError as exc:
+        raise PredictionError(str(exc)) from exc
+    except (ImportError, OSError, RuntimeError) as exc:
+        raise PredictionError(
+            "The trained model could not be loaded or could not analyze this batch."
+        ) from exc
+
+    if not isinstance(results, list) or len(results) != len(reviews):
+        raise PredictionError("The prediction API returned an incomplete batch result.")
+
+    return [_normalize_result(result) for result in results]
