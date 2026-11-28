@@ -4,6 +4,8 @@ import {
   CircleHelp,
   History,
   LayoutDashboard,
+  LogIn,
+  LogOut,
   MessageSquareText,
   Upload,
   type LucideIcon,
@@ -22,11 +24,11 @@ const headings: Record<Page, { eyebrow: string; description: string }> = {
   Dashboard: { eyebrow: "Workspace overview", description: "Model performance and analysis activity from this browser." },
   "Analyze Review": { eyebrow: "Single review", description: "Classify a movie review with the saved sentiment model." },
   "Batch Analysis": { eyebrow: "Multiple reviews", description: "Analyze up to 20 movie reviews from text or a CSV file." },
-  "Analysis History": { eyebrow: "Saved locally", description: "Predictions stored in this browser on this device." },
+  "Analysis History": { eyebrow: "Account history", description: "Predictions saved to your signed-in account." },
   "About Model": { eyebrow: "Model card", description: "Dataset, method, and evaluation behind the predictions." },
 };
 
-export function Sidebar({ page, onNavigate, health, connection }: { page: Page; onNavigate: (page: Page) => void; health: { status: "ok"; model: "ready" } | null; connection: "checking" | "ready" | "offline" }) {
+export function Sidebar({ page, onNavigate, onLogin, onLogout, isAuthenticated, health, connection }: { page: Page; onNavigate: (page: Page) => void; onLogin: () => void; onLogout: () => void; isAuthenticated: boolean; health: { status: "ok"; model: "ready" } | null; connection: "checking" | "ready" | "offline" }) {
   return (
     <aside className="sidebar">
       <a className="brand" href="#dashboard" onClick={(event) => { event.preventDefault(); onNavigate("Dashboard"); }}>
@@ -40,6 +42,9 @@ export function Sidebar({ page, onNavigate, health, connection }: { page: Page; 
             <Icon aria-hidden="true" /><span>{target}</span>
           </button>
         ))}
+        <button type="button" className="nav-item account-nav-item" onClick={isAuthenticated ? onLogout : onLogin}>
+          {isAuthenticated ? <LogOut aria-hidden="true" /> : <LogIn aria-hidden="true" />}<span>{isAuthenticated ? "Sign out" : "Sign in"}</span>
+        </button>
       </nav>
       <div className="sidebar-bottom">
         <div className="sidebar-model"><span className={`status-dot ${connection === "ready" ? "ready" : connection === "offline" ? "offline" : "waiting"}`} />

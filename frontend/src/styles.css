@@ -360,3 +360,47 @@ code { padding: 1px 4px; border-radius: 3px; background: var(--raised); color: v
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Authentication pages use the same charcoal surfaces and amber accent as the workspace. */
+.auth-shell { position: relative; display: grid; min-height: 100vh; place-items: center; overflow: hidden; padding: 38px 18px 58px; background: radial-gradient(ellipse at 50% 10%, #29221b 0, #191817 34%, var(--bg) 70%); }
+.auth-card { width: min(100%, 440px); padding: clamp(24px, 5vw, 42px); border: 1px solid #34302b; border-radius: 8px; background: rgba(24, 24, 24, .96); box-shadow: 0 24px 70px #0007; }
+.auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 34px; color: var(--text); font-size: 15px; font-weight: 600; }
+.auth-brand .brand-mark { width: 27px; height: 27px; }
+.auth-heading { margin-bottom: 25px; }
+.auth-heading h1 { margin: 0 0 8px; font-size: clamp(23px, 5vw, 28px); }
+.auth-heading p { margin: 0; color: var(--secondary); font-size: 13px; }
+.auth-form { display: grid; gap: 16px; }
+.auth-field { display: grid; gap: 7px; color: #c8c5c1; font-size: 12px; font-weight: 500; }
+.auth-input-wrap { display: flex; min-height: 44px; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid #363330; border-radius: 4px; background: #141414; color: var(--muted); transition: border-color .15s, box-shadow .15s; }
+.auth-input-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px #d9822b26; }
+.auth-input-wrap>svg { width: 16px; height: 16px; }
+.auth-input-wrap input { width: 100%; min-width: 0; height: 42px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 13px; }
+.auth-input-wrap input:focus-visible { outline: 0; }
+.password-toggle { display: grid; width: 30px; height: 30px; flex: none; place-items: center; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--secondary); }
+.password-toggle:hover { background: #252525; color: var(--text); }
+.password-toggle svg { width: 16px; height: 16px; }
+.auth-submit { width: 100%; min-height: 43px; justify-content: center; margin-top: 2px; }
+.auth-submit .action-arrow { margin-left: auto; }
+.auth-error { padding: 10px 12px; border: 1px solid #643a35; border-radius: 4px; background: #2b1c1a; color: #e1a19a; font-size: 12px; line-height: 1.45; }
+.auth-success { padding: 10px 12px; border: 1px solid #345443; border-radius: 4px; background: #18241d; color: #9fd0ae; font-size: 12px; line-height: 1.45; }
+.auth-switch { margin: 20px 0 0; color: var(--secondary); font-size: 12px; text-align: center; }
+.auth-switch a { color: var(--accent-hover); font-weight: 600; text-decoration: none; }
+.auth-switch a:hover { text-decoration: underline; }
+.auth-note { display: flex; align-items: flex-start; gap: 8px; margin-top: 23px; padding-top: 15px; border-top: 1px solid var(--border); color: var(--muted); font-size: 10px; line-height: 1.45; }
+.auth-note .status-dot { margin-top: 4px; }
+.auth-footer { position: absolute; bottom: 17px; margin: 0; color: var(--muted); font-size: 10px; }
+.auth-footer span { padding: 0 5px; color: var(--accent); }
+.icon-button { display: inline-grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: transparent; color: var(--secondary); }
+.icon-button:hover:not(:disabled) { background: var(--raised); color: var(--text); }
+.danger-icon-button:hover:not(:disabled) { border-color: #643a35; color: #e1a19a; }
+.account-nav-item { margin-top: 7px; border-top: 1px solid var(--border); border-radius: 0 0 4px 4px; }
+
+@media (max-width: 560px) {
+  .auth-shell { min-height: 100svh; align-content: center; padding: 22px 14px 56px; }
+  .auth-card { padding: 25px 19px; }
+  .auth-brand { margin-bottom: 28px; }
+  .auth-form { gap: 14px; }
+  .navigation { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .account-nav-item { margin-top: 0; border-top: 0; }
+  .nav-item span { font-size: 8px; }
+}
