@@ -128,12 +128,44 @@ streamlit run app/app.py
 
 The React client is in `frontend/`; the FastAPI service calls the existing prediction adapter and saved model. Keep the model artifacts in `models/` present before starting the backend.
 
-Install the Python dependencies from the repository root, then start the API:
+### PostgreSQL setup (Windows)
+
+1. Open the official [PostgreSQL Windows download page](https://www.postgresql.org/download/windows/) and choose the interactive EDB installer. Install the PostgreSQL server; pgAdmin is useful for the database commands below. The PostgreSQL page lists the installer and supported Windows versions.
+2. In the installer, keep port `5432`, set a password for the `postgres` administrator, and allow the installer to register/start the PostgreSQL Windows service.
+3. Open **SQL Shell (psql)** from the Start menu, connect to `localhost` on port `5432` as `postgres`, and enter the administrator password. Create the project role and database:
+
+   ```sql
+   CREATE ROLE sentimentai WITH LOGIN PASSWORD 'choose-a-local-password';
+   CREATE DATABASE sentimentai OWNER sentimentai;
+   ```
+
+   Use a local development password and keep it out of Git. If it contains URL-reserved characters, percent-encode them in `DATABASE_URL`.
+
+### Configure and start the backend
+
+From the repository root, create a local environment file and edit its database password and JWT secret:
+
+```powershell
+Copy-Item .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Paste the generated value into `JWT_SECRET_KEY` in `.env`. Set `DATABASE_URL` there to `postgresql+psycopg://sentimentai:<your-password>@localhost:5432/sentimentai`. `.env` is ignored by Git.
+
+Install dependencies and apply the Alembic migration:
 
 ```bash
 python -m pip install -r requirements.txt
+python -m alembic upgrade head
+```
+
+Start the API:
+
+```bash
 python -m uvicorn api.main:app --reload
 ```
+
+The API does not create or migrate tables automatically. Apply new Alembic migrations before starting a deployment.
 
 In a second terminal, install the frontend dependencies and start Vite:
 
@@ -144,3 +176,5 @@ npm run dev
 ```
 
 Open the local URL printed by Vite (normally `http://127.0.0.1:5173`). Vite forwards `/api` requests to `http://127.0.0.1:8000`. To use another API host, set `SENTIMENTAI_API_URL` before starting Vite. The frontend stores successful review history in the current browser's local storage.
+
+Authentication and database APIs are documented in [API Contract for Person 2](docs/API_CONTRACT.md). Existing single and batch prediction response bodies remain unchanged. Anonymous predictions are supported; prediction history is written only when a valid bearer token is supplied.
