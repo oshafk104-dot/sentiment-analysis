@@ -7,6 +7,7 @@ import { AboutModel } from "./pages/AboutModel";
 import { BatchAnalysis } from "./pages/BatchAnalysis";
 import { Dashboard } from "./pages/Dashboard";
 import { loadHistory, saveHistory } from "./lib/history";
+import { applyThemePreference, readThemePreference } from "./lib/theme";
 import type { Analysis, Health, Page, Prediction } from "./types";
 
 type Connection = "checking" | "ready" | "offline";
@@ -16,6 +17,7 @@ export default function App() {
   const [history, setHistory] = useState<Analysis[]>(loadHistory);
   const [health, setHealth] = useState<Health | null>(null);
   const [connection, setConnection] = useState<Connection>("checking");
+  const [theme, setTheme] = useState(readThemePreference);
 
   useEffect(() => {
     let active = true;
@@ -34,6 +36,7 @@ export default function App() {
   }, []);
 
   useEffect(() => saveHistory(history), [history]);
+  useEffect(() => applyThemePreference(theme), [theme]);
 
   function saveAnalysis(text: string, prediction: Prediction): Analysis {
     const entry: Analysis = {
@@ -62,7 +65,7 @@ export default function App() {
       <main className="main-area">
         <div className="main-inner">
           <div className="breadcrumb"><span>SentimentAI</span><span className="breadcrumb-separator">/</span><span>{page}</span></div>
-          <PageHeading page={page} connection={connection} />
+          <PageHeading page={page} connection={connection} theme={theme} onThemeChange={setTheme} />
           {page === "Dashboard" && <Dashboard history={history} onNavigate={setPage} />}
           {page === "Analyze Review" && <AnalyzeReview onSave={saveAnalysis} />}
           {page === "Batch Analysis" && <BatchAnalysis onSaveBatch={saveBatch} />}

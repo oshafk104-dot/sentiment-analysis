@@ -1,5 +1,4 @@
 import {
-  Activity,
   BarChart3,
   CircleHelp,
   History,
@@ -9,6 +8,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Page, Sentiment } from "../types";
+import type { ThemeMode } from "../lib/theme";
 
 const navigation: Array<{ page: Page; icon: LucideIcon }> = [
   { page: "Dashboard", icon: LayoutDashboard },
@@ -30,7 +30,7 @@ export function Sidebar({ page, onNavigate, health, connection }: { page: Page; 
   return (
     <aside className="sidebar">
       <a className="brand" href="#dashboard" onClick={(event) => { event.preventDefault(); onNavigate("Dashboard"); }}>
-        <span className="brand-mark"><Activity aria-hidden="true" /></span>
+        <span className="brand-mark"><img src="/sentimentai-logo.svg" alt="" /></span>
         <span>SentimentAI</span>
       </a>
       <p className="workspace-label">Workspace</p>
@@ -51,7 +51,7 @@ export function Sidebar({ page, onNavigate, health, connection }: { page: Page; 
   );
 }
 
-export function PageHeading({ page, connection }: { page: Page; connection: "checking" | "ready" | "offline" }) {
+export function PageHeading({ page, connection, theme, onThemeChange }: { page: Page; connection: "checking" | "ready" | "offline"; theme: ThemeMode; onThemeChange: (theme: ThemeMode) => void }) {
   const copy = headings[page];
   return (
     <header className="page-header">
@@ -60,9 +60,19 @@ export function PageHeading({ page, connection }: { page: Page; connection: "che
         <h1>{page}</h1>
         <p>{copy.description}</p>
       </div>
-      <div className={`status-pill${connection === "ready" ? " is-ready" : connection === "offline" ? " is-offline" : ""}`} role="status">
-        <span className={`status-dot ${connection === "ready" ? "ready" : connection === "offline" ? "offline" : "waiting"}`} />
-        {connection === "ready" ? "Prediction API online" : connection === "offline" ? "Prediction API offline" : "Checking prediction API"}
+      <div className="page-header-actions">
+        <label className="theme-control">
+          <span>Theme</span>
+          <select className="theme-select" value={theme} onChange={(event) => onThemeChange(event.target.value as ThemeMode)}>
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+        <div className={`status-pill${connection === "ready" ? " is-ready" : connection === "offline" ? " is-offline" : ""}`} role="status">
+          <span className={`status-dot ${connection === "ready" ? "ready" : connection === "offline" ? "offline" : "waiting"}`} />
+          {connection === "ready" ? "Prediction API online" : connection === "offline" ? "Prediction API offline" : "Checking prediction API"}
+        </div>
       </div>
     </header>
   );
