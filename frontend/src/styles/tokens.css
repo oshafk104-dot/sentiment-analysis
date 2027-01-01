@@ -1,0 +1,100 @@
+:root {
+  color-scheme: dark;
+  font-family: "Archivo Variable", Archivo, ui-sans-serif, system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  font-variant-numeric: tabular-nums;
+
+  --bg: #12151c;
+  --sidebar: #171b24;
+  --surface: #1b202a;
+  --raised: #242a35;
+  --border: #343b47;
+  --border-strong: #535c6a;
+  --text: #eceef2;
+  --secondary: #b5bdc9;
+  --muted: #a2acba;
+  --accent: #e0a53a;
+  --accent-hover: #efbd59;
+  --on-accent: #17130b;
+  --positive: #55d392;
+  --positive-text: #8be3b4;
+  --negative: #ff7d75;
+  --negative-text: #ffaaa4;
+  --neutral: #b8c3d1;
+  --neutral-text: #d2dbe6;
+  --track: #343d4a;
+  --error-surface: #2b1e22;
+  --error-border: #74454a;
+  --error-text: #ffd0ca;
+  --active-surface: #272d37;
+  --sidebar-width: 248px;
+  --font-ui: "Archivo Variable", Archivo, ui-sans-serif, system-ui, sans-serif;
+  --font-review: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f8fa;
+  --sidebar: #eef0f3;
+  --surface: #ffffff;
+  --raised: #f0f2f5;
+  --border: #d9dee6;
+  --border-strong: #9da7b5;
+  --text: #171a21;
+  --secondary: #454e5b;
+  --muted: #596371;
+  --accent: #8a5a00;
+  --accent-hover: #704800;
+  --on-accent: #ffffff;
+  --positive: #14804f;
+  --positive-text: #12663f;
+  --negative: #b42318;
+  --negative-text: #a51d15;
+  --neutral: #526174;
+  --neutral-text: #3e4b5d;
+  --track: #d6dce4;
+  --error-surface: #fff0ee;
+  --error-border: #d98b84;
+  --error-text: #8f1c15;
+  --active-surface: #e8ebf0;
+}
+
+:root[data-theme="system"] {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    color-scheme: light;
+    --bg: #f7f8fa;
+    --sidebar: #eef0f3;
+    --surface: #ffffff;
+    --raised: #f0f2f5;
+    --border: #d9dee6;
+    --border-strong: #9da7b5;
+    --text: #171a21;
+    --secondary: #454e5b;
+    --muted: #596371;
+    --accent: #8a5a00;
+    --accent-hover: #704800;
+    --on-accent: #ffffff;
+    --positive: #14804f;
+    --positive-text: #12663f;
+    --negative: #b42318;
+    --negative-text: #a51d15;
+    --neutral: #526174;
+    --neutral-text: #3e4b5d;
+    --track: #d6dce4;
+    --error-surface: #fff0ee;
+    --error-border: #d98b84;
+    --error-text: #8f1c15;
+    --active-surface: #e8ebf0;
+  }
+}
