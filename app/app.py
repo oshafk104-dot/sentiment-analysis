@@ -1,7 +1,8 @@
 from datetime import datetime
+import csv
 from html import escape
+from io import StringIO
 from pathlib import Path
-import re
 import sys
 
 
@@ -11,13 +12,13 @@ if not sys.path or sys.path[0] != str(ROOT_DIR):
 
 import streamlit as st
 
+from app.batch_input import parse_csv_reviews, parse_delimited_reviews
 from app.components import (
     inject_global_styles,
     render_metric_cards,
     render_model_info,
     render_sentiment_result,
 )
-from app.dashboard_metrics import load_dashboard_metrics
 from app.prediction_service import (
     PREDICTION_MODE,
     PredictionError,
@@ -57,8 +58,11 @@ def initialize_state() -> None:
         "active_page": "Analyze Review",
         "review_text": "",
         "analysis_result": None,
+        "analysis_error": None,
         "batch_text": "",
         "batch_result": None,
+        "batch_error": None,
+        "batch_file": None,
         "analysis_history": [],
     }
     for key, value in defaults.items():
@@ -73,19 +77,30 @@ def navigate_to(page: str) -> None:
 def set_sample_review(review: str) -> None:
     st.session_state.review_text = review
     st.session_state.analysis_result = None
+    st.session_state.analysis_error = None
 
 
 def clear_review() -> None:
     st.session_state.review_text = ""
     st.session_state.analysis_result = None
+    st.session_state.analysis_error = None
 
 
 def invalidate_analysis() -> None:
     st.session_state.analysis_result = None
+    st.session_state.analysis_error = None
 
 
 def invalidate_batch_result() -> None:
     st.session_state.batch_result = None
+    st.session_state.batch_error = None
+
+
+def clear_batch_input() -> None:
+    st.session_state.batch_text = ""
+    st.session_state.batch_file = None
+    st.session_state.batch_result = None
+    st.session_state.batch_error = None
 
 
 def clear_history() -> None:
@@ -108,10 +123,9 @@ def render_sidebar() -> str:
         st.markdown(
             """
             <div class="brand-lockup">
-                <div class="brand-mark">✦</div>
+                <div class="brand-mark">S</div>
                 <div>
-                    <div class="brand-name">Sentiment<span>AI</span></div>
-                    <div class="brand-caption">Movie review intelligence</div>
+                    <div class="brand-name">SentimentAI</div>
                 </div>
             </div>
             <div class="sidebar-section-label">Workspace</div>
@@ -124,7 +138,6 @@ def render_sidebar() -> str:
             key="active_page",
             label_visibility="collapsed",
         )
-        st.markdown("---")
         st.markdown(
             """
             <div class="sidebar-section-label">Model status</div>
@@ -135,106 +148,107 @@ def render_sidebar() -> str:
             """,
             unsafe_allow_html=True,
         )
-        st.markdown(
-            '<p class="brand-caption" style="margin-top:2rem">'
-            "Powered by the saved IMDb review model</p>",
-            unsafe_allow_html=True,
-        )
     return selected_page
 
 
-def render_header() -> None:
-    status_label = "REAL MODEL" if PREDICTION_MODE == "REAL" else "MOCK MODEL"
-    status_class = "model-status" if PREDICTION_MODE == "REAL" else "status-pill"
-    st.markdown(
-        f"""
-        <div class="app-header">
-            <div>
-                <div class="header-kicker">AI-powered movie review sentiment analysis</div>
-                <h1>SentimentAI</h1>
-                <p>Understand the emotion behind every review.</p>
-            </div>
-            <div class="{status_class}">
-                <span class="status-dot"></span>{status_label} · Ready
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+def render_header(page: str) -> None:
+    descriptions = {
+        "Dashboard": ("Workspace overview", "Model performance and activity from this session."),
+        "Analyze Review": ("Single review", "Classify a movie review with the saved sentiment model."),
+        "Batch Analysis": ("Multiple reviews", "Analyze up to 20 reviews from text or a CSV file."),
+        "Analysis History": ("This session", "Review the predictions made since this session began."),
+        "About Model": ("Model card", "How the classifier was trained and how its labels are assigned."),
+    }
+    kicker, description = descriptions[page]
+    status_label = "Model ready" if PREDICTION_MODE == "REAL" else "Model unavailable"
+    st.markdown(f"""<div class="app-header"><div><div class="header-kicker">{kicker}</div>
+    <h1>{page}</h1><p>{description}</p></div><div class="model-status"><span class="status-dot"></span>{status_label}</div></div>""", unsafe_allow_html=True)
 
 
 def render_dashboard() -> None:
-    st.markdown(
-        """
-        <div class="hero-panel">
-            <div class="eyebrow">Your review intelligence workspace</div>
-            <h2>Understand the emotion behind every review.</h2>
-            <p>
-                Explore movie feedback with a real Logistic Regression model.
-                Analyze a review, compare a batch, or revisit your recent results.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    render_metric_cards(load_dashboard_metrics())
-    action_col, recent_col = st.columns([1.1, 1], gap="large")
-    with action_col:
-        st.markdown(
-            """
-            <div class="panel">
-                <div class="eyebrow">Start here</div>
-                <div class="section-heading">Analyze a movie review</div>
-                <p class="section-copy">
-                    Paste a review and get its sentiment, positive-class score,
-                    and prediction confidence.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
+    st.markdown('<div class="eyebrow">IMDb ? held-out evaluation</div>', unsafe_allow_html=True)
+    render_metric_cards([
+        ("Training reviews", "39,665", "IMDb training split"),
+        ("After deduplication", "49,582", "50,000 total ? 418 duplicates removed"),
+        ("Test reviews", "9,917", "Held-out evaluation split"),
+        ("Accuracy", "90.51%", "Held-out evaluation report"),
+    ])
+
+    history = st.session_state.analysis_history
+    distribution_col, action_col = st.columns([7, 5], gap="medium")
+    with distribution_col:
+        st.markdown('<div class="section-heading">Sentiment distribution</div>', unsafe_allow_html=True)
+        if history:
+            st.caption(f"A snapshot of your analyzed reviews · {len(history)} reviews")
+            for sentiment in ("Positive", "Negative", "Neutral"):
+                count = sum(str(entry["sentiment"]) == sentiment for entry in history)
+                percentage = count / len(history) * 100
+                color = {
+                    "Positive": "var(--positive)",
+                    "Negative": "var(--negative)",
+                    "Neutral": "var(--neutral)",
+                }[sentiment]
+                st.markdown(
+                    f'<div class="distribution-row">'
+                    f'<div class="distribution-label"><span>{sentiment}</span>'
+                    f'<span>{count} · {percentage:.0f}%</span></div>'
+                    f'<div class="distribution-track"><div style="width:{percentage}%;background:{color}"></div></div>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+        else:
+            st.markdown(
+                '<div class="empty-state">'
+                '<div class="section-heading">No reviews analyzed yet</div>'
+                '<p class="section-copy">Your sentiment breakdown will appear after your first analysis.</p>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+        st.caption(
+            "Based on reviews analyzed in this session. "
+            "Neutral is threshold-derived, not a trained class."
         )
+
+    with action_col:
+        st.markdown('<div class="section-heading">Analyze a new review</div>', unsafe_allow_html=True)
+        st.caption("Classify an English-language movie review.")
         st.button(
-            "✦  Analyze a review",
-            type="primary",
-            use_container_width=True,
+            "Analyze a review",
             key="dashboard_analyze",
             on_click=navigate_to,
             args=("Analyze Review",),
         )
-    with recent_col:
-        history = st.session_state.analysis_history
-        if history:
-            latest = history[0]
-            st.markdown('<div class="eyebrow">Latest analysis</div>', unsafe_allow_html=True)
-            st.markdown(
-                f'<div class="section-heading">{latest["sentiment"]} sentiment</div>',
-                unsafe_allow_html=True,
-            )
-            st.caption(
-                f'Score {latest["score"]:.1%} · Confidence {latest["confidence"]:.1%}'
-            )
-            st.text(latest["review"][:260])
-        else:
-            st.markdown(
-                """
-                <div class="panel">
-                    <div class="eyebrow">Your workspace</div>
-                    <div class="section-heading">No analyses yet</div>
-                    <p class="section-copy">
-                        Your latest results will appear here. History stays in
-                        this browser session and is not sent to a database.
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+
+    st.markdown('<div class="section-heading">Recent analysis</div>', unsafe_allow_html=True)
+    if history:
+        rows = [
+            {
+                "Review": str(entry["review"]).replace("\n", " "),
+                "Sentiment": entry["sentiment"],
+                "Confidence": f'{float(entry["confidence"]):.1%}',
+                "Time": entry["created_at"],
+            }
+            for entry in history[:5]
+        ]
+        st.dataframe(rows, hide_index=True, width="stretch")
+    else:
+        st.markdown(
+            '<div class="empty-state">'
+            '<div class="section-heading">Your first review starts here</div>'
+            '<p class="section-copy">Analyze a review and it will appear here.</p>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+    st.caption(
+        "Neutral is threshold-derived at positive probability 0.40–0.60; "
+        "it is not a trained class."
+    )
 
 
 def render_analysis_result(
     result: dict[str, str | float],
     review: str,
 ) -> None:
-    st.markdown('<div class="section-heading">Analysis result</div>', unsafe_allow_html=True)
     render_sentiment_result(
         str(result["sentiment"]),
         float(result["score"]),
@@ -245,83 +259,92 @@ def render_analysis_result(
 
 
 def render_analyze_review() -> None:
-    st.markdown('<div class="eyebrow">Single review</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-heading">Analyze a review</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<p class="section-copy">Paste a movie review to see what the saved model detects.</p>',
-        unsafe_allow_html=True,
-    )
+    st.markdown('<div class="eyebrow">Review sentiment</div>', unsafe_allow_html=True)
 
-    sample_columns = st.columns(3)
-    for column, (sentiment, review) in zip(sample_columns, SAMPLE_REVIEWS.items()):
-        with column:
+    composer, result_panel = st.columns([1.08, 0.92], gap="medium")
+    with composer:
+        review = st.text_area(
+            "Movie review",
+            key="review_text",
+            max_chars=MAX_REVIEW_LENGTH,
+            height=180,
+            placeholder="Paste your movie review here...",
+            help=f"Use up to {MAX_REVIEW_LENGTH:,} characters.",
+            on_change=invalidate_analysis,
+        )
+        st.markdown(
+            f'<div class="character-count">{len(review):,} / {MAX_REVIEW_LENGTH:,} characters</div>',
+            unsafe_allow_html=True,
+        )
+
+        st.caption("Example reviews")
+        with st.container(horizontal=True):
+            for sentiment, sample in SAMPLE_REVIEWS.items():
+                st.button(
+                    f"{sentiment} example",
+                    key=f"sample_{sentiment.lower()}",
+                    on_click=set_sample_review,
+                    args=(sample,),
+                )
+
+        action_col, clear_col = st.columns([1, 1], gap="small")
+        with action_col:
+            analyze_clicked = st.button(
+                "Analyze review",
+                type="primary",
+                key="analyze_sentiment",
+                width="stretch",
+            )
+        with clear_col:
             st.button(
-                f"Use {sentiment.lower()} example",
-                key=f"sample_{sentiment.lower()}",
-                use_container_width=True,
-                on_click=set_sample_review,
-                args=(review,),
+                "Clear",
+                key="clear_review",
+                on_click=clear_review,
+                width="stretch",
             )
 
-    review = st.text_area(
-        "Movie review",
-        key="review_text",
-        max_chars=MAX_REVIEW_LENGTH,
-        height=225,
-        placeholder="Paste your movie review here...",
-        help=f"Use up to {MAX_REVIEW_LENGTH:,} characters.",
-        on_change=invalidate_analysis,
-    )
-    st.markdown(
-        f'<div class="character-count">{len(review):,} / {MAX_REVIEW_LENGTH:,} characters</div>',
-        unsafe_allow_html=True,
-    )
-
-    analyze_col, clear_col, _ = st.columns([1.35, 1, 3], gap="small")
-    with analyze_col:
-        analyze_clicked = st.button(
-            "✦  Analyze Sentiment",
-            type="primary",
-            key="analyze_sentiment",
-            use_container_width=True,
-        )
-    with clear_col:
-        st.button(
-            "Clear input",
-            key="clear_review",
-            use_container_width=True,
-            on_click=clear_review,
-        )
-
-    if analyze_clicked:
-        is_valid, message = validate_review(review)
-        if not is_valid:
-            st.session_state.analysis_result = None
-            st.error(message)
-        else:
-            try:
-                with st.spinner("Analyzing with the saved model..."):
-                    result = predict_review(review)
-                st.session_state.analysis_result = {
-                    "review": review,
-                    **result,
-                }
-                record_analysis(review, result)
-            except PredictionError as exc:
+        if analyze_clicked:
+            is_valid, message = validate_review(review)
+            if not is_valid:
                 st.session_state.analysis_result = None
-                st.error(f"Could not analyze this review: {exc}")
+                st.session_state.analysis_error = message
+            else:
+                try:
+                    with st.spinner("Analyzing with the saved model..."):
+                        result = predict_review(review)
+                    st.session_state.analysis_result = {
+                        "review": review,
+                        **result,
+                    }
+                    st.session_state.analysis_error = None
+                    record_analysis(review, result)
+                except PredictionError as exc:
+                    st.session_state.analysis_result = None
+                    st.session_state.analysis_error = (
+                        f"Could not analyze this review: {exc}"
+                    )
 
-    result = st.session_state.analysis_result
-    if result:
-        render_analysis_result(result, str(result["review"]))
-
-
-def parse_batch_input(text: str) -> list[str]:
-    return [
-        review.strip()
-        for review in re.split(r"(?m)^\s*---\s*$", text)
-        if review.strip()
-    ]
+    with result_panel:
+        st.markdown('<div class="section-heading">Result</div>', unsafe_allow_html=True)
+        result = st.session_state.analysis_result
+        if result:
+            render_analysis_result(result, str(result["review"]))
+        elif st.session_state.analysis_error:
+            st.error(st.session_state.analysis_error)
+        else:
+            st.markdown(
+                """
+                <div class="empty-state result-empty">
+                    <div class="section-heading">Your result will appear here</div>
+                    <p class="section-copy">
+                        Enter a review and choose Analyze sentiment to see
+                        its classification, positive-class score, and confidence.
+                        Neutral means the positive-class probability is between 0.40 and 0.60.
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
 
 def render_batch_analysis() -> None:
@@ -336,25 +359,64 @@ def render_batch_analysis() -> None:
     text = st.text_area(
         "Reviews",
         key="batch_text",
-        height=260,
+        height=160,
         placeholder=(
-            "Paste the first review here...\n"
-            "---\n"
-            "Paste the next review here..."
+            "Paste a review here...\n\n"
+            "---\n\n"
+            "Paste another review here..."
         ),
         on_change=invalidate_batch_result,
     )
-    reviews = parse_batch_input(text)
-    st.caption(f"{len(reviews)} / {MAX_BATCH_REVIEWS} reviews detected")
-    analyze_clicked = st.button(
-        "Analyze batch",
-        type="primary",
-        key="analyze_batch",
-        disabled=not reviews or len(reviews) > MAX_BATCH_REVIEWS,
+    uploaded_file = st.file_uploader(
+        "Or upload a CSV with a review column",
+        type=["csv"],
+        key="batch_file",
+        on_change=invalidate_batch_result,
+    )
+    reviews: list[str] = []
+    try:
+        if uploaded_file is not None:
+            if text.strip():
+                st.warning("Use either the text input or a CSV file, not both.")
+            else:
+                reviews = parse_csv_reviews(uploaded_file.getvalue())
+        else:
+            reviews = parse_delimited_reviews(text)
+    except ValueError as exc:
+        st.error(str(exc))
+
+    st.caption(f"{len(reviews)} / {MAX_BATCH_REVIEWS} reviews detected ? one review per block")
+    if len(reviews) > MAX_BATCH_REVIEWS:
+        st.warning(f"Please limit a batch to {MAX_BATCH_REVIEWS} reviews.")
+    if reviews and all(len(review) <= MAX_REVIEW_LENGTH for review in reviews):
+        analyze_clicked = st.button(
+            "Analyze batch",
+            type="primary",
+            key="analyze_batch",
+        )
+    else:
+        analyze_clicked = st.button(
+            "Analyze batch",
+            type="primary",
+            key="analyze_batch",
+            disabled=True,
+        )
+        if reviews and any(len(review) > MAX_REVIEW_LENGTH for review in reviews):
+            st.warning(
+                f"Each review must be no longer than {MAX_REVIEW_LENGTH:,} characters."
+            )
+    st.button(
+        "Clear batch input",
+        key="clear_batch_input",
+        on_click=clear_batch_input,
     )
 
     if analyze_clicked:
         try:
+            if len(reviews) > MAX_BATCH_REVIEWS:
+                raise PredictionError(
+                    f"Please limit a batch to {MAX_BATCH_REVIEWS} reviews."
+                )
             with st.spinner(f"Analyzing {len(reviews)} reviews..."):
                 results = predict_batch_reviews(reviews)
             st.session_state.batch_result = [
@@ -363,10 +425,13 @@ def render_batch_analysis() -> None:
             ]
             for entry in st.session_state.batch_result:
                 record_analysis(entry["review"], entry)
+            st.session_state.batch_error = None
         except PredictionError as exc:
             st.session_state.batch_result = None
-            st.error(f"Could not analyze this batch: {exc}")
+            st.session_state.batch_error = f"Could not analyze this batch: {exc}"
 
+    if st.session_state.batch_error:
+        st.error(st.session_state.batch_error)
     if st.session_state.batch_result:
         st.markdown('<div class="section-heading">Batch results</div>', unsafe_allow_html=True)
         rows = [
@@ -378,7 +443,24 @@ def render_batch_analysis() -> None:
             }
             for entry in st.session_state.batch_result
         ]
-        st.dataframe(rows, hide_index=True, use_container_width=True)
+        st.dataframe(rows, hide_index=True, width="stretch")
+        st.download_button(
+            "Download results CSV",
+            data=_batch_results_csv(st.session_state.batch_result),
+            file_name="sentiment-analysis-results.csv",
+            mime="text/csv",
+        )
+
+
+def _batch_results_csv(results: list[dict[str, str | float]]) -> str:
+    buffer = StringIO()
+    writer = csv.DictWriter(
+        buffer,
+        fieldnames=("review", "sentiment", "score", "confidence"),
+    )
+    writer.writeheader()
+    writer.writerows(results)
+    return buffer.getvalue()
 
 
 def render_history() -> None:
@@ -391,7 +473,7 @@ def render_history() -> None:
         st.button(
             "Clear history",
             key="clear_history",
-            use_container_width=True,
+            width="stretch",
             disabled=not history,
             on_click=clear_history,
         )
@@ -440,7 +522,7 @@ def main() -> None:
     initialize_state()
     inject_global_styles()
     selected_page = render_sidebar()
-    render_header()
+    render_header(selected_page)
 
     if selected_page == "Dashboard":
         render_dashboard()
@@ -451,8 +533,6 @@ def main() -> None:
     elif selected_page == "Analysis History":
         render_history()
     else:
-        st.markdown('<div class="eyebrow">Model card</div>', unsafe_allow_html=True)
-        st.markdown('<div class="section-heading">About the model</div>', unsafe_allow_html=True)
         render_model_info()
 
 
