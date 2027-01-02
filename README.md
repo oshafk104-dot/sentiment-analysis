@@ -1,30 +1,30 @@
-# ✨ SentimentAI
+<h1 align="center">✨ SentimentAI</h1>
 
-\<p align="center">
-&#x20; \<strong>Understand the sentiment behind every review.\</strong>
-\</p>
+<p align="center">
+  <strong>Understand the sentiment behind every review.</strong>
+</p>
 
-\<p align="center">
-&#x20; An NLP-powered movie review sentiment analysis application built with Machine Learning, FastAPI, React and TypeScript.
-\</p>
+<p align="center">
+  An NLP-powered movie review sentiment analysis application built with Machine Learning, FastAPI, React and TypeScript.
+</p>
 
-\<p align="center">
-&#x20; \<a href="[https://www.python.org/](https://www.python.org/)">\<img src="[https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white](https://img.shields.io/badge/Python-3776AB?style=for-the-badge\&logo=python\&logoColor=white)" alt="Python">\</a>
-&#x20; \<a href="[https://scikit-learn.org/](https://scikit-learn.org/)">\<img src="[https://img.shields.io/badge/Scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white](https://img.shields.io/badge/Scikit--learn-F7931E?style=for-the-badge\&logo=scikitlearn\&logoColor=white)" alt="Scikit-learn">\</a>
-&#x20; \<a href="[https://fastapi.tiangolo.com/](https://fastapi.tiangolo.com/)">\<img src="[https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge\&logo=fastapi\&logoColor=white)" alt="FastAPI">\</a>
-&#x20; \<a href="[https://react.dev/](https://react.dev/)">\<img src="[https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB](https://img.shields.io/badge/React-20232A?style=for-the-badge\&logo=react\&logoColor=61DAFB)" alt="React">\</a>
-&#x20; \<a href="[https://www.typescriptlang.org/](https://www.typescriptlang.org/)">\<img src="[https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge\&logo=typescript\&logoColor=white)" alt="TypeScript">\</a>
-&#x20; \<a href="[https://vite.dev/](https://vite.dev/)">\<img src="[https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge\&logo=vite\&logoColor=white)" alt="Vite">\</a>
-&#x20; \<a href="[https://www.mysql.com/](https://www.mysql.com/)">\<img src="[https://img.shields.io/badge/NLP-TF--IDF-blue?style=for-the-badge](https://img.shields.io/badge/NLP-TF--IDF-blue?style=for-the-badge)" alt="TF-IDF">\</a>
-\</p>
+<p align="center">
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"></a>
+  <a href="https://scikit-learn.org/"><img src="https://img.shields.io/badge/Scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="Scikit-learn"></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript"></a>
+  <a href="https://vite.dev/"><img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite"></a>
+  <a href="#-how-sentimentai-works"><img src="https://img.shields.io/badge/NLP-TF--IDF-blue?style=for-the-badge" alt="TF-IDF"></a>
+</p>
 
-\<p align="center">
-&#x20; \<a href="#-about-the-project">About\</a> •
-&#x20; \<a href="#-features">Features\</a> •
-&#x20; \<a href="#-getting-started">Getting Started\</a> •
-&#x20; \<a href="#-contributing">Contributing\</a> •
-&#x20; \<a href="#-project-roadmap">Roadmap\</a>
-\</p>
+<p align="center">
+  <a href="#-about-the-project">About</a> •
+  <a href="#-features">Features</a> •
+  <a href="#-getting-started">Getting Started</a> •
+  <a href="#-contributing">Contributing</a> •
+  <a href="#-project-roadmap">Roadmap</a>
+</p>
 
 ---
 
@@ -42,6 +42,8 @@ The original ML pipeline learns two sentiment classes:
 A prediction layer uses the model's positive-class probability to additionally identify reviews as Neutral when their score falls within a defined threshold.
 
 The project has evolved from a standalone Python machine-learning pipeline into a web application with a FastAPI backend and a modern React frontend.
+
+---
 
 ## ✨ Features
 
@@ -73,6 +75,8 @@ The project has evolved from a standalone Python machine-learning pipeline into 
 - Integration with the existing ML prediction pipeline.
 - Structured prediction responses.
 - Separation of frontend, API and machine-learning logic.
+
+---
 
 ## 🧠 How SentimentAI Works
 
@@ -122,23 +126,27 @@ The Logistic Regression model is trained to distinguish Positive and Negative re
 
 The `confidence` field for Neutral is a threshold-derived measure, not the probability of belonging to a separately trained Neutral class.
 
+---
+
 ## 🛠️ Tech Stack
 
-| Category                 | Technology          |
-| ------------------------ | ------------------- |
-| Programming language     | Python              |
-| Machine Learning         | Scikit-learn        |
-| NLP / Feature extraction | TF-IDF              |
-| Classification algorithm | Logistic Regression |
-| Data processing          | Pandas              |
-| Model serialization      | Joblib              |
-| Backend                  | FastAPI             |
-| Frontend                 | React 19            |
-| Frontend language        | TypeScript          |
-| Build tool               | Vite                |
-| Styling                  | CSS                 |
-| Testing                  | Pytest              |
-| Version control          | Git and GitHub      |
+| Category | Technology |
+| --- | --- |
+| 🐍 Programming language | <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"> |
+| 🤖 Machine Learning | <img src="https://img.shields.io/badge/Scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="Scikit-learn"> |
+| 🔤 NLP / Feature extraction | <img src="https://img.shields.io/badge/TF--IDF-1F6FEB?style=for-the-badge" alt="TF-IDF"> |
+| 🎯 Classification algorithm | <img src="https://img.shields.io/badge/Logistic_Regression-8250DF?style=for-the-badge" alt="Logistic Regression"> |
+| 🧮 Data processing | <img src="https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white" alt="Pandas"> |
+| 💾 Model serialization | <img src="https://img.shields.io/badge/Joblib-57606A?style=for-the-badge" alt="Joblib"> |
+| ⚙️ Backend | <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"> |
+| 🖥️ Frontend | <img src="https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19"> |
+| 📘 Frontend language | <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript"> |
+| ⚡ Build tool | <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite"> |
+| 🎨 Styling | <img src="https://img.shields.io/badge/CSS-663399?style=for-the-badge&logo=css&logoColor=white" alt="CSS"> |
+| 🧪 Testing | <img src="https://img.shields.io/badge/Pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white" alt="Pytest"> |
+| 🔀 Version control | <img src="https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white" alt="Git"> <img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"> |
+
+---
 
 ## 📂 Project Structure
 
@@ -187,6 +195,8 @@ sentiment-analysis/
 ├── requirements.txt
 └── README.md
 ```
+
+---
 
 ## 🚀 Getting Started
 
@@ -237,7 +247,8 @@ Install the dependencies:
 python -m pip install -r requirements.txt
 ```
 
-> **Note:** If you are using an existing checkout with missing model artifacts, you may need to train the model before running the prediction API. Training requires the IMDb CSV dataset described below.
+> [!NOTE]
+> If you are using an existing checkout with missing model artifacts, you may need to train the model before running the prediction API. Training requires the IMDb CSV dataset described below.
 
 ### Step 3: Start the FastAPI backend
 
@@ -291,6 +302,8 @@ You should now have the frontend and backend running locally.
 
 **That's it!** You can start analyzing movie reviews through the SentimentAI interface.
 
+---
+
 ## 📊 Training the Machine Learning Model
 
 The raw IMDb dataset is not included in this repository.
@@ -341,6 +354,8 @@ Evaluation generates:
 
 The checked-in evaluation report records an accuracy of **90.51%**. This is a previously reported result, not a guarantee that a fresh training run will reproduce exactly the same figure.
 
+---
+
 ## 🐍 Using the Prediction Module
 
 You can also use the prediction module directly from Python.
@@ -374,7 +389,10 @@ Each prediction returns:
 
 Both functions raise `ValueError` for invalid input. Batch predictions preserve the order of the input reviews.
 
-**Important:** The saved model and vectorizer must exist before importing `src.predict`, because the module loads the artifacts at import time.
+> [!IMPORTANT]
+> The saved model and vectorizer must exist before importing `src.predict`, because the module loads the artifacts at import time.
+
+---
 
 ## 🧪 Testing
 
@@ -397,6 +415,8 @@ The frontend build runs TypeScript compilation and the Vite production build.
 
 The project has previously had separate test reports from different development stages. Refer to [docs/TESTING.md](docs/TESTING.md) for the available testing documentation rather than treating historical test counts as a single current result.
 
+---
+
 ## 🔌 Legacy Streamlit Application
 
 An earlier development stage included a Streamlit interface connected to `src.predict.predict()`.
@@ -408,6 +428,8 @@ streamlit run app/app.py
 ```
 
 However, the Streamlit source and dependency declaration are not present in the current `origin/main` checkout described by the project documentation. This is a legacy development reference, not the recommended way to run the current React + FastAPI application.
+
+---
 
 ## 🤝 Contributing
 
@@ -592,7 +614,8 @@ git switch -c feature/your-new-feature
 
 If you need your earlier commits, coordinate with the maintainers before cherry-picking or rebasing them.
 
-> **Important:** Never use `git reset --hard` or force-push simply because your local repository is behind. These operations can discard work or rewrite shared history.
+> [!IMPORTANT]
+> Never use `git reset --hard` or force-push simply because your local repository is behind. These operations can discard work or rewrite shared history.
 
 ### 🧹 Useful Git commands
 
@@ -606,6 +629,8 @@ If you need your earlier commits, coordinate with the maintainers before cherry-
 | `git log --oneline --graph --all -15` | Inspect recent Git history                  |
 | `git stash list`                      | View saved local changes                    |
 | `git diff`                            | Review unstaged changes                     |
+
+---
 
 ## 🌱 Project Roadmap
 
@@ -626,12 +651,16 @@ The project is actively evolving.
 - [ ] Improve deployment and hosting.
 - [ ] Explore authentication and persistent user accounts.
 
+---
+
 ## 📚 Documentation
 
 Additional project documentation:
 
 - [Low-Level Design](docs/LLD.md)
 - [Testing Documentation](docs/TESTING.md)
+
+---
 
 ## 👨‍💻 Contributors
 
@@ -641,9 +670,13 @@ Contributions from developers and learners are welcome.
 
 If you contribute to the project, feel free to add your name through a Pull Request.
 
+---
+
 ## 📄 License
 
 No license has currently been specified in this README. Check the repository for a `LICENSE` file before assuming permissions for reuse or redistribution.
+
+---
 
 ## ⭐ Support the Project
 
@@ -651,6 +684,10 @@ If you find SentimentAI interesting, consider giving the repository a star!
 
 Bug reports, suggestions, improvements and contributions are always appreciated.
 
-\<p align="center">   \<strong>Built with curiosity, code and machine learning. 🚀\</strong> \</p>
+<p align="center">
+  <strong>Built with curiosity, code and machine learning. 🚀</strong>
+</p>
 
-\<p align="center">   \<a href="[https://github.com/oshafk104-dot/sentiment-analysis](https://github.com/oshafk104-dot/sentiment-analysis)">View Repository on GitHub\</a> \</p>
+<p align="center">
+  <a href="https://github.com/oshafk104-dot/sentiment-analysis">View Repository on GitHub</a>
+</p>
